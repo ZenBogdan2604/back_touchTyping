@@ -2,18 +2,24 @@ package database
 
 import (
 	"context"
-	"log"
+	"fmt"
+	"os"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-var Conn *pgxpool.Pool
-
-func Init() {
-	var err error
-	Conn, err = pgxpool.New(context.Background(), "postgres://user:password@localhost:5432/mydb")
+func InitDb() *pgxpool.Pool {
+	ctx := context.Background()
+	dbpool, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
 	if err != nil {
-		log.Fatal("Cannot connect to DB:", err)
+		fmt.Fprintf(os.Stderr, "Unable to create connection pool: %v\n", err)
+		os.Exit(1)
 	}
-	log.Println("DB connected ✅")
+
+	if err := dbpool.Ping(ctx); err != nil {
+		fmt.Printf("Ping failed: %v\n", err)
+		os.Exit(1)
+	}
+
+	return dbpool
 }

@@ -1,29 +1,36 @@
 package service
 
 import (
+	"context"
 	"errors"
-	"typing-backend/models"
+	"typing-backend/model"
+	"typing-backend/repository"
 )
 
-func RegisterUser(user models.RegisterUserRequest) (models.RegisterUserResponse, error) {
-	if len(user.Email) < 4 {
-		return models.RegisterUserResponse{}, errors.New("Email слишком короткий")
-	}
-
-	result := models.RegisterUserResponse{
-		Id:    "21",
-		Email: user.Email,
-	}
-	return result, nil
+type AuthService struct {
+	repo repository.UserRepository
 }
 
-func LoginUser(user models.LoginUserRequest) (models.LoginUserResponse, error) {
+func NewAuthService(repo *repository.UserRepository) *AuthService {
+	return &AuthService{repo: *repo}
+}
+
+func (s *AuthService) RegisterUser(ctx context.Context, user model.RegisterUserRequest) (model.RegisterUserResponse, error) {
 	if len(user.Email) < 4 {
-		return models.LoginUserResponse{}, errors.New("Email слишком короткий")
+		return model.RegisterUserResponse{}, errors.New("Email слишком короткий")
 	}
-	result := models.LoginUserResponse{
-		Id:    "21",
-		Email: user.Email,
+
+	newUser, err := s.repo.CreateUser(ctx, user.Email, user.Password)
+
+	return newUser, err
+}
+
+func (s *AuthService) LoginUser(ctx context.Context, user model.LoginUserRequest) (model.LoginUserResponse, error) {
+	if len(user.Email) < 4 {
+		return model.LoginUserResponse{}, errors.New("Email слишком короткий")
 	}
-	return result, nil
+
+	userLogin, err := s.repo.LoginUser(ctx, user.Email, user.Password)
+
+	return userLogin, err
 }
